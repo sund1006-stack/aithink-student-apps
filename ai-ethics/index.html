@@ -223,9 +223,11 @@ const box=el("savedList");box.replaceChildren();
 if(!rows.length){box.textContent="저장된 반이 없어요.";return}
 rows.forEach(row=>{
 const p=document.createElement("p"),name=document.createElement("strong");name.textContent=row.name;p.append(name,document.createElement("br"));
-const addr=document.createElement("small");addr.textContent=decodeURI(row.board);p.append(addr,document.createElement("br"));
+const entry=new URL(location.href);entry.hash=new URLSearchParams({board:row.board}).toString();
+const addr=document.createElement("input");addr.type="text";addr.readOnly=true;addr.setAttribute("aria-label","학생용 체험실 주소");addr.value=entry.href;p.append(addr);
+const msg=document.createElement("small");msg.setAttribute("role","status");p.append(msg);
 function button(label,act){const b=document.createElement("button");b.type="button";b.className="btn s";b.textContent=label;b.onclick=act;p.append(b," ")}
-button("링크 복사",async()=>{if(location.protocol==="file:"){el("classStatus").textContent="학생에게 보낼 링크는 웹에 배포된 체험실에서 복사해 주세요.";return}try{await navigator.clipboard.writeText(row.link);el("classStatus").textContent=row.name+" 링크를 복사했어요."}catch{prompt("학생용 링크를 복사해 주세요.",row.link)}});
+button("학생용 체험 링크 복사",async()=>{if(location.protocol==="file:"){el("classStatus").textContent="학생에게 보낼 링크는 웹에 배포된 체험실에서 복사해 주세요.";return}try{await navigator.clipboard.writeText(addr.value);msg.textContent="학생용 체험실 주소를 복사했어요."}catch{addr.focus();addr.select();let copied=false;try{copied=document.execCommand("copy")}catch{}msg.textContent=copied?"학생용 체험실 주소를 복사했어요.":"위 주소를 선택했어요. 복사해 주세요."}});
 button("수정",()=>{editing=row.id;el("className").value=row.name;el("board").value=row.board;el("classResult").hidden=true;el("classStatus").textContent="수정한 뒤 저장해 주세요.";el("className").focus()});
 button("삭제",()=>{if(confirm(row.name+"을 목록에서 삭제할까요?")&&saveRows(rows.filter(r=>r.id!==row.id))){editing=null;el("classForm").reset();el("classResult").hidden=true;el("classStatus").textContent="목록에서 삭제했어요."}});
 box.append(p)})}
