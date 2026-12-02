@@ -80,14 +80,7 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 .desk-mobile{display:none}@media(max-width:640px){.desk-mobile{display:block;margin:4px 0;color:var(--mu);font-size:.83rem}}
 [hidden]{display:none!important}#teacher{max-width:650px;margin:24px auto;padding:clamp(20px,4vw,40px);background:var(--card);border:1px solid var(--bd);border-radius:24px}#teacher input{display:block;width:100%;margin:8px 0 14px}#classStatus{color:var(--mu)}#nav button{width:42px;height:42px;text-align:center;padding:0}#nav button.done::after{content:none}#nav{align-items:center}</style></head><body><div class="w">
 <h1>🤖 AI 윤리 체험실</h1>
-<div id="teacher" hidden><h2>반별 링크 만들기</h2><p>학생은 선생님이 보내 준 우리 반 링크로 들어와 주세요.</p>
-<form id="classForm"><label for="className"><b>반 이름</b></label><input id="className" type="text" placeholder="예: 논곡중 3학년 3반" required maxlength="80"><label for="board"><b>우리 반 패들렛 주소</b></label>
-<input type="text" id="board" inputmode="url" placeholder="패들렛 주소 또는 단축 주소" required>
-<button class="btn" type="submit">학생용 링크 만들기 · 저장</button></form>
-<p id="classStatus" role="status"></p>
-<div id="classResult" hidden><label for="classLink">학생용 체험실 링크</label>
-<input id="classLink" type="text" readonly><button id="copyClass" class="btn" type="button">학생용 체험실 링크 복사</button>
-<button type="button" id="classOpen" class="btn s">학생 화면 열기</button></div><h3>저장된 반별 링크</h3><p class="mu">이 브라우저에 저장돼요. 게시판 주소를 바꾸면 새 링크를 학생에게 보내 주세요.</p><div id="savedList"></div></div>
+<p id="expired" hidden>이 반별 링크는 사용이 종료됐어요. 선생님이 공유한 공통 체험실 주소로 접속해 주세요.</p>
 <p class="mu" id="studentIntro" hidden>활동을 선택해 AI 윤리를 체험해 보세요.</p>
 <div class="lay" id="student" hidden><nav id="nav"></nav><div class="main">
 
@@ -151,8 +144,8 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 <p><label>알고리즘 편향 <input type="text" id="shBi" size="44" placeholder="AI 그림에서 발견한 편향은?"></label></p>
 <button class="btn" id="shMake">공유 문구 만들기</button>
 <div id="shOut" style="display:none"><textarea id="shTx" style="min-height:140px"></textarea>
-<button class="btn s" id="shCopy">📋 복사하기</button> <span id="shMsg" class="mu"></span><br><br>
-<a class="btn" id="shPad" target="_blank" rel="noopener" href="#">우리 반 패들렛 열기 ↗</a>
+<button class="btn s" id="shCopy">공유 문구 복사</button> <span id="shMsg" class="mu"></span><br><br>
+<p>공유 문구를 복사한 뒤 우리 반 패들렛 탭에 붙여 넣으세요.</p>
 
 <p><button class="btn s" id="shDone">패들렛에 올렸어요</button></p></div>
 <button class="btn next" data-n="6">다음 실습으로 →</button></section>
@@ -174,73 +167,12 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 <div id="pgOut" style="display:none"><textarea id="pgTx" style="min-height:140px"></textarea>
 <button class="btn s" id="pgCopy">📋 복사하기</button> <span id="pgMsg" class="mu"></span>
 <p class="mu">복사한 문구를 Gemini에 그대로 붙여 넣으세요. 마지막에 “포스터를 만들어 줘” 요청까지 들어 있어요. 결과가 마음에 안 들면 디자인 항목을 바꿔서 다시 만들어 보세요.</p>
-<a class="btn" id="pgPad" target="_blank" rel="noopener" href="#">우리 반 패들렛 열기 ↗</a>
+<p>완성한 포스터를 우리 반 패들렛 탭에 올려 주세요.</p>
 </div></section>
 
 </div></div>
 <script>
-function boardAddress(value){
-  const raw=(value||"").trim();
-  if(!raw||/\s/.test(raw))return null;
-  try{
-    const url=new URL(raw.includes(":")?raw:"https://"+raw);
-    const host=url.hostname;
-    const validHost=host==="joo.is"||["padlet.com","padlet.org","padlet.net"].some(domain=>host===domain||host.endsWith("."+domain));
-    return url.protocol==="https:"&&validHost&&!url.username&&!url.password&&!url.port&&url.pathname.length>1?url.href:null;
-  }catch{return null}
-}
-const args=new URLSearchParams(location.hash.slice(1));
-const classBoard=boardAddress(args.get("board"));
-const el=id=>document.getElementById(id);
-el("teacher").hidden=!!classBoard;
-el("student").hidden=!classBoard;
-el("studentIntro").hidden=!classBoard;
-if(!classBoard&&args.has("board"))el("classStatus").textContent="반 링크를 확인할 수 없어요. 선생님이 보내 준 링크를 다시 열어 주세요.";
-el("board").oninput=()=>{el("classResult").hidden=true;el("classStatus").textContent=""};
-el("classForm").onsubmit=event=>{
-  event.preventDefault();
-  const address=boardAddress(el("board").value);
-  if(!address){el("classResult").hidden=true;el("classStatus").textContent="게시물 경로가 포함된 패들렛 주소 또는 joo.is 단축 주소를 입력해 주세요.";return}
-  const url=new URL(location.href);
-  url.hash=new URLSearchParams({board:address}).toString();
-  el("classLink").value=url.href;el("classResult").hidden=false;
-  const local=url.protocol==="file:";
-  el("copyClass").disabled=local;
-  el("classStatus").textContent=local?"지금은 내 컴퓨터에서 미리 볼 수 있어요. 학생들에게 보내려면 웹에 배포한 체험실에서 링크를 만들어 주세요.":"아래 링크를 복사해 이 반 학생들에게 보내 주세요.";
-};
-el("classOpen").onclick=()=>{const board=boardAddress(el("board").value);if(!board)return;el("teacher").hidden=true;el("student").hidden=false;el("studentIntro").hidden=false;el("shPad").href=board;el("pgPad").href=board;go(0);window.scrollTo(0,0)};
-el("copyClass").onclick=async()=>{
-  try{await navigator.clipboard.writeText(el("classLink").value);el("classStatus").textContent="학생용 체험실 링크를 복사했어요."}
-  catch{el("classLink").select();el("classStatus").textContent="선택한 링크를 복사해 주세요."}
-};
-const key="ai-ethics.class-links.v1";
-let rows=[];
-try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch{}
-let editing=null;
-function saveRows(next){try{localStorage.setItem(key,JSON.stringify(next));rows=next;draw();return true}catch{el("classStatus").textContent="브라우저가 저장을 허용하지 않았어요.";return false}}
-function draw(){
-const box=el("savedList");box.replaceChildren();
-if(!rows.length){box.textContent="저장된 반이 없어요.";return}
-rows.forEach(row=>{
-const p=document.createElement("p"),name=document.createElement("strong");name.textContent=row.name;p.append(name,document.createElement("br"));
-const entry=new URL(location.href);entry.hash=new URLSearchParams({board:row.board}).toString();
-const addr=document.createElement("input");addr.type="text";addr.readOnly=true;addr.setAttribute("aria-label","학생용 체험실 주소");addr.value=entry.href;p.append(addr);
-const msg=document.createElement("small");msg.setAttribute("role","status");p.append(msg);
-function button(label,act){const b=document.createElement("button");b.type="button";b.className="btn s";b.textContent=label;b.onclick=act;p.append(b," ")}
-button("학생용 체험 링크 복사",async()=>{if(location.protocol==="file:"){el("classStatus").textContent="학생에게 보낼 링크는 웹에 배포된 체험실에서 복사해 주세요.";return}try{await navigator.clipboard.writeText(addr.value);msg.textContent="학생용 체험실 주소를 복사했어요."}catch{addr.focus();addr.select();let copied=false;try{copied=document.execCommand("copy")}catch{}msg.textContent=copied?"학생용 체험실 주소를 복사했어요.":"위 주소를 선택했어요. 복사해 주세요."}});
-button("수정",()=>{editing=row.id;el("className").value=row.name;el("board").value=row.board;el("classResult").hidden=true;el("classStatus").textContent="수정한 뒤 저장해 주세요.";el("className").focus()});
-button("삭제",()=>{if(confirm(row.name+"을 목록에서 삭제할까요?")&&saveRows(rows.filter(r=>r.id!==row.id))){editing=null;el("classForm").reset();el("classResult").hidden=true;el("classStatus").textContent="목록에서 삭제했어요."}});
-box.append(p)})}
-draw();
-const generate=el("classForm").onsubmit;
-el("classForm").onsubmit=event=>{generate(event);if(el("classResult").hidden)return;
-const name=el("className").value.trim();if(!name){el("classResult").hidden=true;el("className").focus();return}
-const row={name,board:boardAddress(el("board").value),link:el("classLink").value,id:editing||String(Date.now())};
-const duplicate=rows.find(r=>r.name===name&&r.id!==editing);
-if(duplicate){el("classResult").hidden=true;el("classStatus").textContent="같은 반 이름이 있어요. 목록의 수정을 눌러 주세요.";return}
-if(saveRows(editing?rows.map(r=>r.id===editing?row:r):[...rows,row]))editing=null;
-};
-window.addEventListener("hashchange",()=>location.reload());
+function showEntry(){const retired=/(?:^#|&)board=/.test(location.hash);document.getElementById("expired").hidden=!retired;for(const id of ["studentIntro","student"])document.getElementById(id).hidden=retired}showEntry();window.addEventListener("hashchange",showEntry);
 const PREVIEW=true; /* 수업 때는 false로 바꾸세요 */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const names=["착한 AI","딥페이크","개인정보","할루시네이션","알고리즘 편향","결과 공유","포스터 준비"];
@@ -345,7 +277,7 @@ $("#bDone").onclick=()=>{
 };
 
 /* 5 포스터 */
-if(classBoard){$("#pgPad").href=classBoard;$("#shPad").href=classBoard}
+
 $("#pgMake").onclick=()=>{const r=[1,2,3].map(i=>$("#pg"+i).value.trim()).filter(Boolean);if(!r.length){alert("안전 수칙을 하나 이상 적어 주세요.");return}
 $("#pgTx").value=`[AI 사용 안전 수칙 포스터]\nAI 부작용: ${$("#pgSit").value}\n\n[안전 수칙]\n${r.map((x,i)=>`${i+1}. ${x}`).join("\n")}\n\n[디자인 요청]\n- 분위기: ${$("#dsMood").value.trim()||"자유롭게"}\n- 주요 색상: ${$("#dsColor").value.trim()||"자유롭게"}\n- 글씨 스타일: ${$("#dsFont").value.trim()||"자유롭게"}\n- 넣을 그림: ${$("#dsImg").value.trim()||"주제에 어울리게 자유롭게"}\n- 안전 수칙 문구는 글자를 바꾸지 말고 그대로, 읽기 쉽게 크게 넣어줘.\n\n이 내용으로 AI 사용 안전 수칙 포스터를 만들어 줘.`;$("#pgOut").style.display="block";fin(6)};
 const chipSets={dsMood:["밝고 친근한","경고하는 듯한 강렬한","깔끔하고 단정한","귀여운 만화·일러스트 느낌","미래적인 디지털 느낌"],dsColor:["파랑 계열","빨강·노랑 경고색","초록 계열","보라·핑크 계열","흑백에 포인트 색 하나"],dsFont:["굵고 큰 제목체","손글씨 느낌","깔끔한 고딕체"],dsImg:["로봇","방패","자물쇠","학생들","스마트폰","경고 표지판"]};
