@@ -82,6 +82,7 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 <h1>🤖 AI 윤리 체험실</h1>
 <p id="expired" hidden>이 반별 링크는 사용이 종료됐어요. 선생님이 공유한 공통 체험실 주소로 접속해 주세요.</p>
 <p class="mu" id="studentIntro" hidden>올바른 AI 활용을 위한 AI 윤리 체험 공간입니다.</p>
+<button class="btn" id="startExperience" type="button" hidden>체험 시작하기</button>
 <div class="lay" id="student" hidden><nav id="nav"></nav><div class="main">
 
 <section id="sG"><h2>1. 착한 AI 이미지 프롬프트 만들기</h2>
@@ -172,7 +173,24 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 
 </div></div>
 <script>
-function showEntry(){const retired=/(?:^#|&)board=/.test(location.hash);document.getElementById("expired").hidden=!retired;for(const id of ["studentIntro","student"])document.getElementById(id).hidden=retired}showEntry();window.addEventListener("hashchange",showEntry);
+let experienceStarted = false;
+const startExperience = document.getElementById("startExperience");
+function showEntry() {
+  const retired = /(?:^#|&)board=/.test(location.hash);
+  document.getElementById("expired").hidden = !retired;
+  document.getElementById("studentIntro").hidden = retired;
+  startExperience.hidden = retired || experienceStarted;
+  document.getElementById("student").hidden = retired || !experienceStarted;
+}
+startExperience.addEventListener("click", () => {
+  experienceStarted = true;
+  showEntry();
+  const heading = document.querySelector("#sG h2");
+  heading.tabIndex = -1;
+  heading.focus();
+});
+showEntry();
+window.addEventListener("hashchange", showEntry);
 const PREVIEW=true; /* 수업 때는 false로 바꾸세요 */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const names=["착한 AI","딥페이크","개인정보","할루시네이션","알고리즘 편향","결과 공유","포스터 준비"];
