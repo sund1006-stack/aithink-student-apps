@@ -191,7 +191,7 @@ startExperience.addEventListener("click", () => {
 });
 showEntry();
 window.addEventListener("hashchange", showEntry);
-const PREVIEW=true; /* 수업 때는 false로 바꾸세요 */
+const PREVIEW=false; /* 수업 때는 false로 바꾸세요 */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const names=["착한 AI","딥페이크","개인정보","할루시네이션","알고리즘 편향","결과 공유","포스터 준비"];
 let done=[0,0,0,0,0,0,0],cur=0;
@@ -199,7 +199,7 @@ function nav(){$("#nav").innerHTML=names.map((n,i)=>`<button data-i="${i}" class
 $$("#nav button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
 $$("section").forEach((s,i)=>s.classList.toggle("show",i==cur));
 $$(".next").forEach(b=>b.classList.toggle("show",!!done[+b.dataset.n-1]))}
-function go(i){cur=i;nav();window.scrollTo(0,0)}
+function go(i){if(!PREVIEW && !done.slice(0,i).every(Boolean))return;cur=i;nav();window.scrollTo(0,0)}
 function fin(i){done[i]=1;nav()}
 $$(".next").forEach(b=>b.onclick=()=>go(+b.dataset.n));
 $("#dfDone").onclick=()=>fin(1);
