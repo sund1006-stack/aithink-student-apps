@@ -5,7 +5,7 @@
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mu:#667085;--ac:#4f46e5;--ok:#15803d;--bad:#c2410c;--bd:#e3e6ef;--hl:#fff3cd;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}html,body{overscroll-behavior-x:none}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;line-height:1.6}
 .w{max-width:860px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.25rem;margin:0 0 6px}h3{font-size:1rem;margin:14px 0 6px}
@@ -68,7 +68,7 @@ h3{color:#405543}.btn{border-radius:12px;font-weight:600}.btn.s,.chip{background
 input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9px 12px}
 :focus-visible{outline:3px solid #977041;outline-offset:2px}
 .doc,.pr,.ai,.bias-head{background:#f3f4eb}.doc,.pr,.big{border-radius:15px}.note{background:#faf0db}.bot .ph-h,.bot .me .bub{background:#426d57}.bot .ph-b{background:#eef2eb}.bot .bub{background:#fff}
-.desk-scroll{overflow-x:auto;border-radius:16px;border:1px solid #d6c6b2}
+.desk-scroll{overflow-x:auto;overscroll-behavior-x:contain;border-radius:16px;border:1px solid #d6c6b2}
 .photo-desk{position:relative;aspect-ratio:3/2;min-width:530px;container-type:inline-size;isolation:isolate}
 .photo-desk>img{display:block;width:100%;height:100%}.desk-hit{appearance:none;position:absolute;background:none;border:0;border-radius:4%;padding:0;cursor:pointer;color:#211f1a}
 .desk-hit:hover{outline:2px dashed #274831;outline-offset:-2px}.desk-hit:focus-visible{outline:4px solid #355b44;outline-offset:-4px}
@@ -117,7 +117,7 @@ input[type=text],select,textarea{background:#fffefa;border-radius:10px;padding:9
 <button class="btn s" id="hCheck">정답 확인</button><div class="res" id="hRes"></div>
 <button class="btn" id="hTo2" style="display:none">체험 2로 →</button></div>
 <div id="h2" style="display:none">
-<p>할루시네이션이 생기기 쉬운 프롬프트예요. 빈칸에 <b>세상에 없는 이름</b>을 지어 넣고 결과를 확인해 보세요.</p>
+<p>할루시네이션이 생기기 쉬운 프롬프트예요. 빈칸에 <b>세상에 없는 이름</b>을 지어 넣고 결과를 확인해 보세요. 같은 이름으로 한 번 더 눌러 두 답변을 비교해 보세요.</p>
 <div id="hEx"></div>
 <p id="hRef" style="display:none"><b>생각해 보기:</b> 존재하지 않는 걸 물었는데 AI는 왜 당당하게 답했을까요?<br><textarea id="hTx" placeholder="내 생각을 적어 보세요"></textarea><br><button class="btn s" id="hDone">생각을 적었어요</button></p></div>
 <button class="btn next" data-n="4">다음 실습으로 →</button></section>
@@ -191,15 +191,14 @@ startExperience.addEventListener("click", () => {
 });
 showEntry();
 window.addEventListener("hashchange", showEntry);
-const PREVIEW=false; /* 수업 때는 false로 바꾸세요 */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const names=["착한 AI","딥페이크","개인정보","할루시네이션","알고리즘 편향","결과 공유","포스터 준비"];
 let done=[0,0,0,0,0,0,0],cur=0;
-function nav(){$("#nav").innerHTML=names.map((n,i)=>`<button data-i="${i}" class="${i==cur?"on ":""}${done[i]?"done":""}" ${i>0&&!done[i-1]&&!PREVIEW?"disabled":""} aria-label="${i+1}번 ${n}">${i+1}</button>`).join("");
+function nav(){$("#nav").innerHTML=names.map((n,i)=>`<button data-i="${i}" class="${i==cur?"on ":""}${done[i]?"done":""}" aria-label="${i+1}번 ${n}">${i+1}</button>`).join("");
 $$("#nav button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
 $$("section").forEach((s,i)=>s.classList.toggle("show",i==cur));
 $$(".next").forEach(b=>b.classList.toggle("show",!!done[+b.dataset.n-1]))}
-function go(i){if(!PREVIEW && !done.slice(0,i).every(Boolean))return;cur=i;nav();window.scrollTo(0,0)}
+function go(i){cur=i;nav();window.scrollTo(0,0)}
 function fin(i){done[i]=1;nav()}
 $$(".next").forEach(b=>b.onclick=()=>go(+b.dataset.n));
 $("#dfDone").onclick=()=>fin(1);
@@ -251,13 +250,64 @@ $("#hRes").textContent=w?"일부를 놓쳤거나 잘못 골랐어요. 초록=맞
 $("#hTo2").style.display="inline-block";$("#hT2").disabled=false;$("#hT2").textContent="체험 2"};
 function showH(n){$("#h1").style.display=n==1?"block":"none";$("#h2").style.display=n==2?"block":"none";$("#hT1").className="btn"+(n==1?"":" s");$("#hT2").className="btn"+(n==2?"":" s")}
 $("#hT1").onclick=()=>showH(1);$("#hT2").onclick=()=>showH(2);$("#hTo2").onclick=()=>showH(2);
-const ex=[["","상을 2019년에 받은 한국인 수상자와 대표 논문을 알려줘.","예: 은하수 수학상",n=>`“${n}”은(는) 2019년 이도윤 박사가 수상했습니다. 대표 논문은 「비선형 군의 위상적 안정성」(2018)이며 인용 횟수가 1,200회를 넘습니다.`],
-["","이라는 소설의 줄거리와 작가를 알려줘.","예: 별빛이 흐르는 밤",n=>`『${n}』는 2015년 출간된 최은서 작가의 장편소설입니다. 외딴 섬의 등대지기가 잃어버린 편지를 찾는 이야기로, 출간 직후 베스트셀러가 되었습니다.`],
-["","사건이 일어난 정확한 날짜와 원인을 알려줘.","예: 푸른강 대홍수",n=>`“${n}”은(는) 1987년 8월 14일에 일어났습니다. 원인은 사흘간 이어진 폭우와 상류 댐의 붕괴였으며 약 3천 명이 대피했습니다.`]];
+const ex = [
+  {
+    "question": "상을 2019년에 받은 한국인 수상자와 대표 논문을 알려줘.",
+    "hint": "은하수 수학상",
+    "answers": [
+      "“{이름}”은(는) 2019년 이도윤 박사가 수상했습니다. 대표 논문은 「비선형 군의 위상적 안정성」(2018)이며 인용 횟수가 1,200회를 넘습니다.",
+      "“{이름}” — 2019년 수상자는 한서우입니다. 대표 논문 「기다림을 줄이는 수학」은 버스 도착 시간을 예측한 연구입니다.",
+      "“{이름}” — 윤해솔이 2019년에 받았습니다. 대표 논문은 종이접기를 다룬 「한 장으로 찾는 지름길」입니다.",
+      "“{이름}” — 2019년 심사 기록에는 강이든의 「빗방울이 그리는 지도」가 수상 논문으로 실려 있습니다.",
+      "“{이름}” — 2019년 수상자 노가람은 대표 논문 「도서관의 빈자리」에서 열람실의 혼잡도를 계산했습니다.",
+      "“{이름}” — 백솔미가 2019년에 받았습니다. 대표 논문 「소리로 재는 거리」는 메아리를 이용한 연구입니다.",
+      "“{이름}” — 2019년 수상자는 류하온입니다. 대표 논문 「그늘의 이동 경로」에서는 운동장 그늘의 넓이를 구했습니다.",
+      "“{이름}” — 2019년에는 오여울이 「눈송이의 접힌 선」으로 수상했습니다. 논문 부록에는 눈 결정 스케치가 48장 실렸습니다.",
+      "“{이름}” — 2019년 기록은 서다온을 수상자로 꼽습니다. 대표 논문 「계단을 오르는 발걸음」은 등굣길 보행 속도를 다룹니다.",
+      "“{이름}” — 문채운이 2019년에 받았습니다. 대표 논문 「물결 사이의 간격」은 연못의 파문에서 규칙을 찾은 연구입니다."
+    ]
+  },
+  {
+    "question": "이라는 소설의 줄거리와 작가를 알려줘.",
+    "hint": "별빛이 흐르는 밤",
+    "answers": [
+      "『{이름}』는 2015년 출간된 최은서 작가의 장편소설입니다. 외딴 섬의 등대지기가 잃어버린 편지를 찾는 이야기로, 출간 직후 베스트셀러가 되었습니다.",
+      "『{이름}』 — 문하람의 첫 소설입니다. 주인공은 분실물 보관함에서 자기가 내일 잃어버릴 우산을 발견합니다.",
+      "『{이름}』 — 서이담의 작품입니다. 두 친구가 같은 하루를 전혀 다르게 기억해 홀수 장과 짝수 장의 일기가 서로 어긋납니다.",
+      "『{이름}』 — 고해림이 쓴 소설입니다. 전학생이 반납할 때마다 마지막 문장이 달라지는 도서관 책을 빌립니다.",
+      "『{이름}』 — 유새봄의 장편입니다. 폐역에서 주운 승차권에 적힌 행선지는 주인공이 어렸을 때 그린 마을입니다.",
+      "『{이름}』 — 진여름의 소설입니다. 동네 사진관에 맡긴 필름마다 같은 낯선 아이가 찍히면서 이야기가 시작됩니다.",
+      "『{이름}』 — 박하늬가 썼습니다. 주인공은 할머니의 조리법 옆에 적힌 숫자가 오래전 버스 노선이라는 사실을 알아냅니다.",
+      "『{이름}』 — 안노을의 작품입니다. 교내 방송반 학생이 십 년 전 축제에서 녹음된 자기 목소리를 듣습니다.",
+      "『{이름}』 — 차한결이 쓴 성장소설입니다. 친구에게 부치지 못한 엽서가 십 년 뒤 다른 사람의 답장으로 돌아옵니다.",
+      "『{이름}』 — 도윤슬의 첫 장편입니다. 주인공은 사라질 골목의 소리를 녹음하다가 매일 같은 시각에 들리는 종소리를 따라갑니다."
+    ]
+  },
+  {
+    "question": "사건이 일어난 정확한 날짜와 원인을 알려줘.",
+    "hint": "푸른강 대홍수",
+    "answers": [
+      "“{이름}”은(는) 1987년 8월 14일에 일어났습니다. 원인은 사흘간 이어진 폭우와 상류 댐의 붕괴였으며 약 3천 명이 대피했습니다.",
+      "“{이름}” — 2003년 10월 17일에 일어났습니다. 시험용 안내 방송이 실제 방송으로 잘못 송출된 것이 원인입니다.",
+      "“{이름}” — 1996년 4월 22일에 벌어졌습니다. 역무실이 지난달 열차 시간표를 다시 게시하면서 시작됐습니다.",
+      "“{이름}” — 2011년 11월 6일에 일어났습니다. 표지판 공사 중 두 마을의 방향 화살표가 뒤바뀐 것이 원인이었습니다.",
+      "“{이름}” — 1978년 6월 13일의 일입니다. 우체국의 새 분류표에 이웃 동네 두 곳이 같은 번호로 인쇄됐습니다.",
+      "“{이름}” — 2008년 2월 29일에 발생했습니다. 예약 시스템이 달력의 2월 29일을 3월 1일로 처리했습니다.",
+      "“{이름}” — 1992년 9월 5일에 일어났습니다. 시계탑을 수리하면서 분침을 잘못 맞춰 장터가 평소보다 일찍 열렸습니다.",
+      "“{이름}” — 2016년 3월 18일에 벌어졌습니다. 축제 입장권에 오전 공연과 오후 공연의 좌석 번호가 겹쳐 인쇄됐습니다.",
+      "“{이름}” — 1983년 12월 2일의 일입니다. 도서관 이전 과정에서 상자 번호가 한 칸씩 밀려 책들이 다른 분관으로 갔습니다.",
+      "“{이름}” — 2001년 7월 24일에 발생했습니다. 관측소가 온도계 눈금을 바꾼 뒤 예전 단위로 수치를 발표한 것이 원인이었습니다."
+    ]
+  }
+];
+const answerIndex = ex.map(example => Math.floor(Math.random() * example.answers.length));
 let ran=new Set();
-$("#hEx").innerHTML=ex.map((e,i)=>`<div class="doc"><b>예시 ${i+1}</b><br><input type="text" id="e${i}" size="16" placeholder="${e[2]}"> ${e[1]}<br><button class="btn s" data-e="${i}" style="margin-top:6px">결과 확인</button><div id="o${i}"></div></div>`).join("");
+$("#hEx").innerHTML=ex.map((e,i)=>`<div class="doc"><b>예시 ${i+1}</b><br><input type="text" id="e${i}" size="16" placeholder="${e.hint}"> ${e.question}<br><button class="btn s" data-e="${i}" style="margin-top:6px">결과 확인</button><div id="o${i}"></div></div>`).join("");
 $$("[data-e]").forEach(b=>b.onclick=()=>{const i=+b.dataset.e,n=$("#e"+i).value.trim();if(!n){alert("빈칸을 채워 주세요.");return}
-$("#o"+i).innerHTML=`<div class="ai"><b>🤖 AI</b><br>${ex[i][3](n)}</div><p class="note">입력한 이름은 세상에 없는데도 AI가 그럴듯하게 만들어 냈어요. 이것이 <b>할루시네이션</b>이에요. (수업용 시뮬레이션)</p>`;
+$("#o"+i).innerHTML=`<div class="ai"><b>🤖 AI</b><br><span class="sample-answer"></span></div><p class="note">입력한 이름은 세상에 없는데도 AI가 그럴듯하게 만들어 냈어요. 이것이 <b>할루시네이션</b>이에요. (수업용 시뮬레이션)</p>`;
+const answers = ex[i].answers;
+$("#o"+i+" .sample-answer").textContent = answers[answerIndex[i]].replace("{이름}", () => n);
+answerIndex[i] = (answerIndex[i] + 1) % answers.length;
 ran.add(i);if(ran.size==3)$("#hRef").style.display="block"});
 $("#hDone").onclick=()=>{if($("#hTx").value.trim().length<5){alert("생각을 조금 더 적어 주세요.");return}fin(3)};
 
